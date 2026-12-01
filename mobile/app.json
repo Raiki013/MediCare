@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Hospital Patient",
+    "slug": "hospital-patient-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "hospitalpatient",
+    "android": {
+      "package": "com.hospitalmanagement.patient",
+      "versionCode": 1
+    },
+    "ios": {
+      "bundleIdentifier": "com.hospitalmanagement.patient"
+    },
+    "plugins": [
+      "expo-sharing"
+    ]
+  }
+}
