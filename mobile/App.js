@@ -1,11 +1,7 @@
 
-import React from 'react';
-import {
-  View,
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-} from 'react-native';
+import React, { useEffect } from 'react';
+
+import * as SplashScreen from 'expo-splash-screen';
 
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -17,6 +13,13 @@ import {
 } from './contexts/AuthContext';
 
 import PatientLayout from './components/PatientLayout';
+import MediCareLoader from './components/MediCareLoader';
+
+// ==========================================
+// NATIVE SPLASH SCREEN
+// ==========================================
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // ==========================================
 // PATIENT SCREENS
@@ -125,126 +128,120 @@ function RootNavigator() {
 
   const authenticatedPatient = isAuthenticated && isPatient;
 
+  // Hide native splash after React has mounted.
+  useEffect(() => {
+    const hideSplash = async () => {
+      try {
+        await SplashScreen.hideAsync();
+      } catch (error) {
+        console.log('Splash screen error:', error);
+      }
+    };
+
+    hideSplash();
+  }, []);
+
+  // Branded account initialization screen.
+  if (loading) {
+    return (
+      <MediCareLoader
+        message="Checking your account..."
+      />
+    );
+  }
+
   return (
     <NavigationContainer>
-      {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator
-            size="large"
-            color="#286DF6"
-          />
+      <Stack.Navigator
+        key={authenticatedPatient ? 'patient' : 'guest'}
+        initialRouteName={
+          authenticatedPatient ? 'Dashboard' : 'Login'
+        }
+        screenOptions={{
+          headerShown: false,
 
-          <Text style={styles.loadingText}>
-            Loading your account...
-          </Text>
-        </View>
-      ) : (
-        <Stack.Navigator
-          key={authenticatedPatient ? 'patient' : 'guest'}
-          initialRouteName={
-            authenticatedPatient ? 'Dashboard' : 'Login'
-          }
-          screenOptions={{
-            headerShown: false,
-            animation: 'slide_from_right',
-            contentStyle: {
-              backgroundColor: '#F4F7FC',
-            },
-          }}
-        >
-          {authenticatedPatient ? (
-            <>
-              {/* DASHBOARD */}
+          // Smooth, subtle screen transitions.
+          animation: 'fade_from_bottom',
 
-              <Stack.Screen
-                name="Dashboard"
-                component={DashboardRoute}
-              />
+          // Keep the transition duration and background
+          // consistent across the app.
+          contentStyle: {
+            backgroundColor: '#F4F7FC',
+          },
 
-              {/* DOCTORS */}
+          gestureEnabled: true,
+        }}
+      >
+        {authenticatedPatient ? (
+          <>
+            <Stack.Screen
+              name="Dashboard"
+              component={DashboardRoute}
+            />
 
-              <Stack.Screen
-                name="Doctors"
-                component={DoctorsRoute}
-              />
+            <Stack.Screen
+              name="Doctors"
+              component={DoctorsRoute}
+            />
 
-              {/* APPOINTMENTS */}
+            <Stack.Screen
+              name="Appointments"
+              component={AppointmentsRoute}
+            />
 
-              <Stack.Screen
-                name="Appointments"
-                component={AppointmentsRoute}
-              />
+            <Stack.Screen name="HealthCard">
+              {(props) => (
+                <PatientLayout
+                  navigation={props.navigation}
+                  activeTab="Profile"
+                >
+                  <PatientHealthCard {...props} />
+                </PatientLayout>
+              )}
+            </Stack.Screen>
 
-              {/* HEALTH CARD */}
+            <Stack.Screen
+              name="MedicalRecords"
+              component={MedicalRecordsRoute}
+            />
 
-              <Stack.Screen name="HealthCard">
-                {(props) => (
-                  <PatientLayout
-                    navigation={props.navigation}
-                    activeTab="Profile"
-                  >
-                    <PatientHealthCard {...props} />
-                  </PatientLayout>
-                )}
-              </Stack.Screen>
+            <Stack.Screen
+              name="TreatmentRecords"
+              component={TreatmentRecordsRoute}
+            />
 
-              {/* MEDICAL RECORDS */}
+            <Stack.Screen
+              name="Notifications"
+              component={NotificationsRoute}
+            />
 
-              <Stack.Screen
-                name="MedicalRecords"
-                component={MedicalRecordsRoute}
-              />
+            <Stack.Screen
+              name="Profile"
+              component={ProfileRoute}
+            />
 
-              {/* TREATMENT RECORDS */}
+            <Stack.Screen
+              name="BookAppointment"
+              component={BookAppointmentRoute}
+              options={{
+                gestureEnabled: true,
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <Stack.Screen
+              name="Login"
+              component={LoginScreen}
+            />
 
-              <Stack.Screen
-                name="TreatmentRecords"
-                component={TreatmentRecordsRoute}
-              />
-
-              {/* NOTIFICATIONS */}
-
-              <Stack.Screen
-                name="Notifications"
-                component={NotificationsRoute}
-              />
-
-              {/* PROFILE */}
-
-              <Stack.Screen
-                name="Profile"
-                component={ProfileRoute}
-              />
-
-              {/* BOOK APPOINTMENT */}
-
-              <Stack.Screen
-                name="BookAppointment"
-                component={BookAppointmentRoute}
-                options={{
-                  gestureEnabled: true,
-                }}
-              />
-            </>
-          ) : (
-            <>
-              {/* LOGIN */}
-
-              <Stack.Screen
-                name="Login"
-                component={LoginScreen}
-              />
-
-              {/* REGISTER */}
-
-              <Stack.Screen
-                name="Register"
-                component={RegisterScreen}
-              />
-            </>
-          )}
-        </Stack.Navigator>
-      )}
+            <Stack.Screen
+              name="Register"
+              component={RegisterScreen}
+            />
+          </>
+        )}
+      </Stack.Navigator>
     </NavigationContainer>
   );
 }
@@ -262,23 +259,3 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
-
-// ==========================================
-// STYLES
-// ==========================================
-
-const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F4F7FC',
-  },
-
-  loadingText: {
-    marginTop: 15,
-    fontSize: 14,
-    color: '#526987',
-    fontWeight: '500',
-  },
-});

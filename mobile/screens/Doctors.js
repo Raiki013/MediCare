@@ -1,5 +1,10 @@
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   View,
   Text,
@@ -43,6 +48,16 @@ const getDoctorName = (doctor) => {
   return `${firstName} ${lastName}`.trim() || doctor.name || 'Doctor';
 };
 
+// Split comma-separated specializations into individual values.
+const getDoctorSpecializations = (specialization) => {
+  if (!specialization) return [];
+
+  return String(specialization)
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
+
 const getInitials = (doctor) => {
   return getDoctorName(doctor)
     .split(' ')
@@ -65,13 +80,20 @@ const getExperience = (experience) => {
 const Doctors = ({ navigation }) => {
   const [doctors, setDoctors] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+
+  const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedSpecialization, setSelectedSpecialization] = useState('');
-  const [specializationDropdownOpen, setSpecializationDropdownOpen] =
-    useState(false);
+
+  const [departmentDropdownOpen, setDepartmentDropdownOpen] = useState(false);
+  const [specializationDropdownOpen, setSpecializationDropdownOpen] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+
+  // ==========================================
+  // FETCH DOCTORS
+  // ==========================================
 
   const fetchDoctors = useCallback(async (showLoader = true) => {
     try {
@@ -113,37 +135,110 @@ const Doctors = ({ navigation }) => {
     fetchDoctors(false);
   }, [fetchDoctors]);
 
-  const specializations = useMemo(() => {
+  // ==========================================
+  // FILTER OPTIONS
+  // ==========================================
+
+  const departments = useMemo(() => {
     return [
       ...new Set(
         doctors
-          .map((doctor) => doctor.specialization)
+          .map((doctor) => doctor.department)
           .filter(Boolean)
       ),
     ].sort((a, b) => a.localeCompare(b));
   }, [doctors]);
+
+  // Specializations depend on the selected department.
+  // Each comma-separated specialization becomes its own option.
+  const specializations = useMemo(() => {
+    const filteredByDepartment = selectedDepartment
+      ? doctors.filter(
+          (doctor) => doctor.department === selectedDepartment
+        )
+      : doctors;
+
+    const allSpecializations = filteredByDepartment.flatMap((doctor) =>
+      getDoctorSpecializations(doctor.specialization)
+    );
+
+    return [
+      ...new Set(allSpecializations),
+    ].sort((a, b) => a.localeCompare(b));
+  }, [doctors, selectedDepartment]);
+
+  // Clear the selected specialization if it is not
+  // available in the newly selected department.
+  useEffect(() => {
+    if (
+      selectedSpecialization &&
+      !specializations.some(
+        (item) =>
+          item.toLowerCase() ===
+          selectedSpecialization.toLowerCase()
+      )
+    ) {
+      setSelectedSpecialization('');
+    }
+  }, [specializations, selectedSpecialization]);
+
+  // ==========================================
+  // FILTER DOCTORS
+  // ==========================================
 
   const filteredDoctors = useMemo(() => {
     const search = searchTerm.trim().toLowerCase();
 
     return doctors.filter((doctor) => {
       const name = getDoctorName(doctor).toLowerCase();
-      const specialization = (doctor.specialization || '').toLowerCase();
+
+      const doctorSpecializations = getDoctorSpecializations(
+        doctor.specialization
+      );
+
+      const specializationText = doctorSpecializations
+        .join(', ')
+        .toLowerCase();
+
+      const department = (doctor.department || '').toLowerCase();
       const email = (doctor.email || '').toLowerCase();
 
       const matchesSearch =
         !search ||
         name.includes(search) ||
-        specialization.includes(search) ||
+        specializationText.includes(search) ||
+        department.includes(search) ||
         email.includes(search);
 
+      const matchesDepartment =
+        !selectedDepartment ||
+        doctor.department === selectedDepartment;
+
+      // Match one specialization independently.
       const matchesSpecialization =
         !selectedSpecialization ||
-        doctor.specialization === selectedSpecialization;
+        doctorSpecializations.some(
+          (specialization) =>
+            specialization.toLowerCase() ===
+            selectedSpecialization.toLowerCase()
+        );
 
-      return matchesSearch && matchesSpecialization;
+      return (
+        matchesSearch &&
+        matchesDepartment &&
+        matchesSpecialization
+      );
     });
-  }, [doctors, searchTerm, selectedSpecialization]);
+  }, [
+    doctors,
+    searchTerm,
+    selectedDepartment,
+    selectedSpecialization,
+  ]);
+
+  // ==========================================
+  // AVAILABLE DOCTORS COUNT
+  // ==========================================
 
   const availableCount = useMemo(() => {
     return doctors.filter(
@@ -152,6 +247,22 @@ const Doctors = ({ navigation }) => {
         doctor.isActive !== false
     ).length;
   }, [doctors]);
+
+  // ==========================================
+  // RESET FILTERS
+  // ==========================================
+
+  const resetFilters = () => {
+    setSearchTerm('');
+    setSelectedDepartment('');
+    setSelectedSpecialization('');
+    setDepartmentDropdownOpen(false);
+    setSpecializationDropdownOpen(false);
+  };
+
+  // ==========================================
+  // BOOK APPOINTMENT
+  // ==========================================
 
   const openBooking = (doctor) => {
     if (!doctor?._id) {
@@ -183,6 +294,10 @@ const Doctors = ({ navigation }) => {
       doctor,
     });
   };
+
+  // ==========================================
+  // DOCTOR CARD
+  // ==========================================
 
   const renderDoctor = (doctor) => {
     const isAvailable =
@@ -366,6 +481,10 @@ const Doctors = ({ navigation }) => {
     );
   };
 
+  // ==========================================
+  // LOADING SCREEN
+  // ==========================================
+
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -395,6 +514,10 @@ const Doctors = ({ navigation }) => {
     );
   }
 
+  // ==========================================
+  // MAIN SCREEN
+  // ==========================================
+
   return (
     <View style={styles.container}>
       <StatusBar
@@ -415,7 +538,8 @@ const Doctors = ({ navigation }) => {
         }
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Hero header */}
+        {/* HERO HEADER */}
+
         <View style={styles.hero}>
           <View style={styles.heroDecorationOne} />
           <View style={styles.heroDecorationTwo} />
@@ -467,7 +591,8 @@ const Doctors = ({ navigation }) => {
           </View>
         </View>
 
-        {/* Summary */}
+        {/* SUMMARY */}
+
         <View style={styles.summaryCard}>
           <View style={styles.summaryItem}>
             <View style={styles.summaryIcon}>
@@ -528,14 +653,15 @@ const Doctors = ({ navigation }) => {
           </View>
         </View>
 
-        {/* Search */}
+        {/* SEARCH */}
+
         <View style={styles.sectionHeading}>
           <Text style={styles.sectionTitle}>
             Search doctors
           </Text>
 
           <Text style={styles.sectionSubtitle}>
-            Search by name, specialty, or email
+            Search by name, department, specialty, or email
           </Text>
         </View>
 
@@ -570,17 +696,138 @@ const Doctors = ({ navigation }) => {
           )}
         </View>
 
-        {/* Specialization dropdown */}
+        {/* DEPARTMENT FILTER */}
+
         <View style={styles.filterHeader}>
-          <View>
-            <Text style={styles.sectionTitle}>
-              Specialization
+          <Text style={styles.sectionTitle}>
+            Department
+          </Text>
+
+          {selectedDepartment !== '' && (
+            <TouchableOpacity
+              onPress={() => {
+                setSelectedDepartment('');
+                setDepartmentDropdownOpen(false);
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.clearText}>Clear</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        <View style={styles.dropdownContainer}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={[
+              styles.dropdownButton,
+              departmentDropdownOpen && styles.dropdownButtonActive,
+            ]}
+            onPress={() => {
+              setDepartmentDropdownOpen((previous) => !previous);
+              setSpecializationDropdownOpen(false);
+            }}
+          >
+            <Text
+              style={[
+                styles.dropdownValue,
+                !selectedDepartment && styles.dropdownPlaceholder,
+              ]}
+              numberOfLines={1}
+            >
+              {selectedDepartment || 'All Departments'}
             </Text>
 
-            <Text style={styles.sectionSubtitle}>
-              Filter doctors by medical specialty
-            </Text>
-          </View>
+            <Ionicons
+              name={departmentDropdownOpen ? 'chevron-up' : 'chevron-down'}
+              size={20}
+              color={COLORS.primary}
+            />
+          </TouchableOpacity>
+
+          {departmentDropdownOpen && (
+            <View style={styles.dropdownOptions}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={[
+                  styles.dropdownOption,
+                  selectedDepartment === '' && styles.dropdownOptionActive,
+                ]}
+                onPress={() => {
+                  setSelectedDepartment('');
+                  setDepartmentDropdownOpen(false);
+                }}
+              >
+                <Text
+                  style={[
+                    styles.dropdownOptionText,
+                    selectedDepartment === '' &&
+                      styles.dropdownOptionTextActive,
+                  ]}
+                >
+                  All Departments
+                </Text>
+
+                {selectedDepartment === '' && (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={19}
+                    color={COLORS.primary}
+                  />
+                )}
+              </TouchableOpacity>
+
+              {departments.map((department) => {
+                const active = selectedDepartment === department;
+
+                return (
+                  <TouchableOpacity
+                    key={department}
+                    activeOpacity={0.7}
+                    style={[
+                      styles.dropdownOption,
+                      active && styles.dropdownOptionActive,
+                    ]}
+                    onPress={() => {
+                      setSelectedDepartment(department);
+                      setDepartmentDropdownOpen(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.dropdownOptionText,
+                        active && styles.dropdownOptionTextActive,
+                      ]}
+                    >
+                      {department}
+                    </Text>
+
+                    {active && (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={19}
+                        color={COLORS.primary}
+                      />
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+
+              {departments.length === 0 && (
+                <Text style={styles.dropdownEmpty}>
+                  No departments available.
+                </Text>
+              )}
+            </View>
+          )}
+        </View>
+
+        {/* SPECIALIZATION FILTER */}
+
+        <View style={styles.filterHeader}>
+          <Text style={styles.sectionTitle}>
+            Specialization
+          </Text>
 
           {selectedSpecialization !== '' && (
             <TouchableOpacity
@@ -602,37 +849,26 @@ const Doctors = ({ navigation }) => {
               styles.dropdownButton,
               specializationDropdownOpen && styles.dropdownButtonActive,
             ]}
-            onPress={() =>
-              setSpecializationDropdownOpen((previous) => !previous)
-            }
+            onPress={() => {
+              setSpecializationDropdownOpen((previous) => !previous);
+              setDepartmentDropdownOpen(false);
+            }}
           >
-            <View style={styles.dropdownLeft}>
-              <View style={styles.dropdownIcon}>
-                <Ionicons
-                  name="medical-outline"
-                  size={19}
-                  color={COLORS.primary}
-                />
-              </View>
-
-              <View style={styles.dropdownTextContainer}>
-                <Text style={styles.dropdownLabel}>
-                  Selected specialization
-                </Text>
-
-                <Text style={styles.dropdownValue} numberOfLines={1}>
-                  {selectedSpecialization || 'All Specializations'}
-                </Text>
-              </View>
-            </View>
+            <Text
+              style={[
+                styles.dropdownValue,
+                !selectedSpecialization && styles.dropdownPlaceholder,
+              ]}
+              numberOfLines={1}
+            >
+              {selectedSpecialization || 'All Specializations'}
+            </Text>
 
             <Ionicons
               name={
-                specializationDropdownOpen
-                  ? 'chevron-up'
-                  : 'chevron-down'
+                specializationDropdownOpen ? 'chevron-up' : 'chevron-down'
               }
-              size={21}
+              size={20}
               color={COLORS.primary}
             />
           </TouchableOpacity>
@@ -716,7 +952,8 @@ const Doctors = ({ navigation }) => {
           )}
         </View>
 
-        {/* Doctor list heading */}
+        {/* DOCTOR LIST HEADING */}
+
         <View style={styles.listHeader}>
           <View>
             <Text style={styles.sectionTitle}>
@@ -742,7 +979,8 @@ const Doctors = ({ navigation }) => {
           </TouchableOpacity>
         </View>
 
-        {/* Error */}
+        {/* ERROR */}
+
         {!!error && (
           <View style={styles.errorCard}>
             <View style={styles.errorIcon}>
@@ -772,14 +1010,16 @@ const Doctors = ({ navigation }) => {
           </View>
         )}
 
-        {/* Doctor cards */}
+        {/* DOCTOR CARDS */}
+
         {!error && filteredDoctors.length > 0 && (
           <View style={styles.doctorList}>
             {filteredDoctors.map(renderDoctor)}
           </View>
         )}
 
-        {/* Empty state */}
+        {/* EMPTY STATE */}
+
         {!error && filteredDoctors.length === 0 && (
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIcon}>
@@ -795,19 +1035,19 @@ const Doctors = ({ navigation }) => {
             </Text>
 
             <Text style={styles.emptyDescription}>
-              {searchTerm || selectedSpecialization
-                ? 'We could not find a doctor matching your search. Try another name or specialty.'
+              {searchTerm ||
+              selectedDepartment ||
+              selectedSpecialization
+                ? 'We could not find a doctor matching your search and filters. Try changing your selection.'
                 : 'There are currently no doctors registered in the system.'}
             </Text>
 
-            {(searchTerm || selectedSpecialization) && (
+            {(searchTerm ||
+              selectedDepartment ||
+              selectedSpecialization) && (
               <TouchableOpacity
                 style={styles.resetButton}
-                onPress={() => {
-                  setSearchTerm('');
-                  setSelectedSpecialization('');
-                  setSpecializationDropdownOpen(false);
-                }}
+                onPress={resetFilters}
                 activeOpacity={0.85}
               >
                 <Ionicons
@@ -824,7 +1064,8 @@ const Doctors = ({ navigation }) => {
           </View>
         )}
 
-        {/* Footer */}
+        {/* FOOTER */}
+
         <View style={styles.footer}>
           <Ionicons
             name="shield-checkmark-outline"
@@ -842,6 +1083,10 @@ const Doctors = ({ navigation }) => {
 };
 
 export default Doctors;
+
+// ==========================================
+// STYLES
+// ==========================================
 
 const styles = StyleSheet.create({
   container: {
@@ -876,7 +1121,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // Hero
+  // HERO
 
   hero: {
     backgroundColor: COLORS.primary,
@@ -999,7 +1244,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  // Summary
+  // SUMMARY
 
   summaryCard: {
     backgroundColor: COLORS.white,
@@ -1053,7 +1298,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.border,
   },
 
-  // Section headings
+  // SECTION HEADINGS
 
   sectionHeading: {
     marginHorizontal: 20,
@@ -1072,7 +1317,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // Search
+  // SEARCH
 
   searchContainer: {
     minHeight: 54,
@@ -1095,14 +1340,14 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
 
-  // Specialization dropdown
+  // FILTER HEADERS
 
   filterHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginHorizontal: 20,
-    marginBottom: 12,
+    marginBottom: 10,
   },
 
   clearText: {
@@ -1111,20 +1356,22 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 
+  // DROPDOWNS
+
   dropdownContainer: {
     marginHorizontal: 20,
-    marginBottom: 25,
+    marginBottom: 22,
     zIndex: 10,
     elevation: 3,
   },
 
   dropdownButton: {
-    minHeight: 65,
+    minHeight: 54,
     backgroundColor: COLORS.white,
-    borderRadius: 15,
+    borderRadius: 13,
     borderWidth: 1,
     borderColor: COLORS.border,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1132,41 +1379,20 @@ const styles = StyleSheet.create({
 
   dropdownButtonActive: {
     borderColor: COLORS.primary,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 10,
-  },
-
-  dropdownLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-
-  dropdownIcon: {
-    width: 39,
-    height: 39,
-    borderRadius: 12,
-    backgroundColor: COLORS.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-
-  dropdownTextContainer: {
-    flex: 1,
-  },
-
-  dropdownLabel: {
-    fontSize: 10,
-    color: COLORS.muted,
-    fontWeight: '600',
-    marginBottom: 4,
+    borderBottomLeftRadius: 8,
+    borderBottomRightRadius: 8,
   },
 
   dropdownValue: {
+    flex: 1,
     fontSize: 13,
     color: COLORS.text,
-    fontWeight: '800',
+    fontWeight: '700',
+    marginRight: 10,
+  },
+
+  dropdownPlaceholder: {
+    color: COLORS.secondary,
   },
 
   dropdownOptions: {
@@ -1174,13 +1400,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderTopWidth: 0,
     borderColor: COLORS.primary,
-    borderBottomLeftRadius: 15,
-    borderBottomRightRadius: 15,
+    borderBottomLeftRadius: 13,
+    borderBottomRightRadius: 13,
     overflow: 'hidden',
   },
 
   dropdownOption: {
-    minHeight: 48,
+    minHeight: 46,
     paddingHorizontal: 16,
     paddingVertical: 12,
     flexDirection: 'row',
@@ -1212,7 +1438,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Doctor list
+  // DOCTOR LIST
 
   listHeader: {
     flexDirection: 'row',
@@ -1410,7 +1636,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Error
+  // ERROR
 
   errorCard: {
     backgroundColor: COLORS.white,
@@ -1457,7 +1683,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
 
-  // Empty state
+  // EMPTY STATE
 
   emptyContainer: {
     alignItems: 'center',
@@ -1511,7 +1737,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 
-  // Footer
+  // FOOTER
 
   footer: {
     flexDirection: 'row',

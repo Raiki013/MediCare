@@ -20,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { useAuth } from '../contexts/AuthContext';
+import MediCareLoader from '../components/MediCareLoader';
 
 const COLORS = {
   primary: '#2563EB',
@@ -121,13 +122,13 @@ const LoginScreen = ({ navigation }) => {
 
       if (result.success) {
         Alert.alert(
-          'Welcome to MediCare+',
+          'Welcome to MediCare',
           'You have successfully logged in.',
           [{ text: 'Continue' }]
         );
 
-        // AuthContext updates the authentication state.
-        // App.js automatically switches to the patient dashboard.
+        // AuthContext updates authentication state.
+        // App.js automatically opens the patient dashboard.
       } else {
         Alert.alert(
           'Login Failed',
@@ -147,7 +148,7 @@ const LoginScreen = ({ navigation }) => {
   };
 
   // ==========================================
-  // NAVIGATION TO OTHER AUTH SCREENS
+  // NAVIGATION
   // ==========================================
 
   const openAuthScreen = (screen) => {
@@ -219,6 +220,18 @@ const LoginScreen = ({ navigation }) => {
   };
 
   // ==========================================
+  // MEDICARE LOGIN LOADING SCREEN
+  // ==========================================
+
+  if (isLoading) {
+    return (
+      <MediCareLoader
+        message="Signing in to your patient account..."
+      />
+    );
+  }
+
+  // ==========================================
   // MAIN UI
   // ==========================================
 
@@ -252,7 +265,7 @@ const LoginScreen = ({ navigation }) => {
               </View>
 
               <Text style={styles.brandTitle}>
-                MediCare+
+                MediCare
               </Text>
 
               <Text style={styles.brandSubtitle}>
@@ -274,7 +287,7 @@ const LoginScreen = ({ navigation }) => {
               />
 
               <Text style={styles.featuresButtonText}>
-                Discover MediCare+ Features
+                Discover MediCare Features
               </Text>
             </TouchableOpacity>
 
@@ -362,38 +375,22 @@ const LoginScreen = ({ navigation }) => {
               {/* LOGIN BUTTON */}
 
               <TouchableOpacity
-                style={[
-                  styles.loginButton,
-                  isLoading && styles.disabledButton,
-                ]}
+                style={styles.loginButton}
                 onPress={handleLogin}
                 disabled={isLoading}
                 activeOpacity={0.85}
               >
-                {isLoading ? (
-                  <View style={styles.loadingRow}>
-                    <ActivityIndicator
-                      color="#FFFFFF"
-                      size="small"
-                    />
+                <View style={styles.loadingRow}>
+                  <Text style={styles.loginButtonText}>
+                    Sign In to Dashboard
+                  </Text>
 
-                    <Text style={styles.loginButtonText}>
-                      Signing in...
-                    </Text>
-                  </View>
-                ) : (
-                  <View style={styles.loadingRow}>
-                    <Text style={styles.loginButtonText}>
-                      Sign In to Dashboard
-                    </Text>
-
-                    <MaterialCommunityIcons
-                      name="arrow-right"
-                      size={21}
-                      color="#FFFFFF"
-                    />
-                  </View>
-                )}
+                  <MaterialCommunityIcons
+                    name="arrow-right"
+                    size={21}
+                    color="#FFFFFF"
+                  />
+                </View>
               </TouchableOpacity>
 
               {/* REGISTER */}
@@ -431,7 +428,7 @@ const LoginScreen = ({ navigation }) => {
             </View>
 
             <Text style={styles.footerText}>
-              © MediCare+ Hospital Management System
+              © MediCare Hospital Management System
             </Text>
 
           </View>
@@ -460,7 +457,7 @@ const LoginScreen = ({ navigation }) => {
                 />
 
                 <Text style={styles.modalTitle}>
-                  MediCare+ Features
+                  MediCare Features
                 </Text>
               </View>
 
@@ -685,10 +682,6 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
 
-  disabledButton: {
-    opacity: 0.6,
-  },
-
   loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -741,8 +734,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     marginTop: 18,
   },
-
-  // MODAL
 
   modalOverlay: {
     flex: 1,

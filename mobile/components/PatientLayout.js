@@ -93,7 +93,7 @@ const formatNotificationDate = (dateValue) => {
 
 const PatientLayout = ({ children, navigation, activeTab }) => {
   const insets = useSafeAreaInsets();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -328,52 +328,11 @@ const PatientLayout = ({ children, navigation, activeTab }) => {
   };
 
   // ==========================================
-  // LOGOUT
-  // ==========================================
-
-  const handleLogout = () => {
-    setDrawerOpen(false);
-
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to log out?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: async () => {
-            await logout();
-          },
-        },
-      ]
-    );
-  };
-
-  // ==========================================
   // DRAWER ITEMS
-  // Notifications is an ACTION, not a screen.
+  // Notifications removed from sidebar.
   // ==========================================
 
   const drawerItems = [
-    {
-      label: 'Home',
-      icon: 'home-outline',
-      screen: 'Dashboard',
-    },
-    {
-      label: 'Find Doctors',
-      icon: 'medkit-outline',
-      screen: 'Doctors',
-    },
-    {
-      label: 'My Appointments',
-      icon: 'calendar-outline',
-      screen: 'Appointments',
-    },
     {
       label: 'My Records',
       icon: 'document-text-outline',
@@ -383,16 +342,6 @@ const PatientLayout = ({ children, navigation, activeTab }) => {
       label: 'Treatment Plan',
       icon: 'clipboard-outline',
       screen: 'TreatmentRecords',
-    },
-    {
-      label: 'Notifications',
-      icon: 'notifications-outline',
-      action: 'notifications',
-    },
-    {
-      label: 'My Profile',
-      icon: 'person-circle-outline',
-      screen: 'Profile',
     },
   ];
 
@@ -451,6 +400,7 @@ const PatientLayout = ({ children, navigation, activeTab }) => {
           <Text style={styles.brandText}>MediCare</Text>
         </TouchableOpacity>
 
+        {/* NOTIFICATION BELL RETAINED IN HEADER */}
         <View style={styles.headerActions}>
           <TouchableOpacity
             style={styles.headerButton}
@@ -597,22 +547,11 @@ const PatientLayout = ({ children, navigation, activeTab }) => {
               showsVerticalScrollIndicator={false}
             >
               <Text style={styles.drawerSectionTitle}>
-                MAIN MENU
+                MORE
               </Text>
 
               {drawerItems.map((item) => {
-                const isNotifications =
-                  item.action === 'notifications';
-
-                const selected =
-                  !isNotifications &&
-                  (
-                    activeTab === item.label ||
-                    (
-                      item.screen === 'Dashboard' &&
-                      activeTab === 'Home'
-                    )
-                  );
+                const selected = activeTab === item.label;
 
                 return (
                   <TouchableOpacity
@@ -621,14 +560,7 @@ const PatientLayout = ({ children, navigation, activeTab }) => {
                       styles.drawerItem,
                       selected && styles.drawerItemActive,
                     ]}
-                    onPress={() => {
-                      if (isNotifications) {
-                        openNotifications();
-                        return;
-                      }
-
-                      navigateTo(item.screen);
-                    }}
+                    onPress={() => navigateTo(item.screen)}
                   >
                     <Ionicons
                       name={item.icon}
@@ -645,14 +577,6 @@ const PatientLayout = ({ children, navigation, activeTab }) => {
                       {item.label}
                     </Text>
 
-                    {isNotifications && unreadCount > 0 && (
-                      <View style={styles.drawerNotificationBadge}>
-                        <Text style={styles.drawerNotificationBadgeText}>
-                          {unreadCount > 99 ? '99+' : unreadCount}
-                        </Text>
-                      </View>
-                    )}
-
                     {selected && (
                       <View style={styles.drawerActiveMark} />
                     )}
@@ -661,36 +585,8 @@ const PatientLayout = ({ children, navigation, activeTab }) => {
               })}
             </ScrollView>
 
+            {/* DRAWER FOOTER */}
             <View style={styles.drawerFooter}>
-              <View style={styles.helpCard}>
-                <Ionicons
-                  name="help-circle-outline"
-                  size={23}
-                  color="#FFFFFF"
-                />
-
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.helpTitle}>
-                    Need help?
-                  </Text>
-                  <Text style={styles.helpSubtitle}>
-                    Contact hospital support
-                  </Text>
-                </View>
-              </View>
-
-              <TouchableOpacity
-                style={styles.logoutButton}
-                onPress={handleLogout}
-              >
-                <Ionicons
-                  name="log-out-outline"
-                  size={21}
-                  color="#FFFFFF"
-                />
-                <Text style={styles.logoutText}>Logout</Text>
-              </TouchableOpacity>
-
               <Text style={styles.drawerVersion}>
                 MediCare Patient App
               </Text>
@@ -699,7 +595,7 @@ const PatientLayout = ({ children, navigation, activeTab }) => {
         </View>
       </Modal>
 
-      {/* NOTIFICATIONS MODAL */}
+      {/* NOTIFICATIONS MODAL - RETAINED */}
       <Modal
         visible={notificationsOpen}
         transparent
@@ -968,6 +864,10 @@ const PatientLayout = ({ children, navigation, activeTab }) => {
 
 export default PatientLayout;
 
+// ==========================================
+// STYLES
+// ==========================================
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -1227,64 +1127,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
 
-  drawerNotificationBadge: {
-    minWidth: 21,
-    height: 21,
-    borderRadius: 11,
-    backgroundColor: '#F04452',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 5,
-  },
-
-  drawerNotificationBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
-  },
-
   drawerFooter: {
     paddingTop: 15,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.15)',
-  },
-
-  helpCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    borderRadius: 12,
-    padding: 13,
-    gap: 10,
-  },
-
-  helpTitle: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-
-  helpSubtitle: {
-    color: '#BBD3F7',
-    fontSize: 10,
-    marginTop: 3,
-  },
-
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 9,
-    backgroundColor: 'rgba(255,255,255,0.13)',
-    borderRadius: 10,
-    padding: 13,
-    marginTop: 12,
-  },
-
-  logoutText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
   },
 
   drawerVersion: {

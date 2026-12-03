@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   View,
@@ -15,6 +14,7 @@ import {
   Modal,
 } from 'react-native';
 
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
@@ -67,6 +67,7 @@ export default function RegisterScreen({ navigation }) {
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [showGenderPicker, setShowGenderPicker] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -153,22 +154,38 @@ export default function RegisterScreen({ navigation }) {
       newErrors.phone = 'Enter a valid phone number';
     }
 
-    if (!form.dateOfBirth.trim()) {
-      newErrors.dateOfBirth = 'Date of birth is required';
-    } else if (!/^\d{4}-\d{2}-\d{2}$/.test(form.dateOfBirth.trim())) {
-      newErrors.dateOfBirth = 'Use YYYY-MM-DD format';
-    } else {
-      const parsedDate = new Date(`${form.dateOfBirth}T00:00:00`);
-      const isValidDate =
-        !Number.isNaN(parsedDate.getTime()) &&
-        parsedDate.toISOString().slice(0, 10) === form.dateOfBirth;
 
-      if (!isValidDate) {
-        newErrors.dateOfBirth = 'Enter a valid date';
-      } else if (parsedDate > new Date()) {
-        newErrors.dateOfBirth = 'Date of birth cannot be in the future';
-      }
+const dob = form.dateOfBirth.trim();
+
+if (!dob) {
+  newErrors.dateOfBirth = 'Date of birth is required';
+} else if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+  newErrors.dateOfBirth = 'Use YYYY-MM-DD format';
+} else {
+  const [year, month, day] = dob.split('-').map(Number);
+
+  // Construct using local date instead of UTC.
+  const parsedDate = new Date(year, month - 1, day);
+
+  // Validate actual calendar date.
+  const isValidDate =
+    parsedDate.getFullYear() === year &&
+    parsedDate.getMonth() === month - 1 &&
+    parsedDate.getDate() === day;
+
+  if (!isValidDate) {
+    newErrors.dateOfBirth = 'Enter a valid date';
+  } else {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (parsedDate > today) {
+      newErrors.dateOfBirth =
+        'Date of birth cannot be in the future';
     }
+  }
+}
+
 
     if (!form.gender) {
       newErrors.gender = 'Gender is required';
@@ -209,8 +226,6 @@ export default function RegisterScreen({ navigation }) {
     setIsLoading(true);
 
     try {
-      // Only send fields required for patient registration.
-      // Confirmation password and terms checkbox are not account fields.
       const registrationData = {
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
@@ -393,16 +408,56 @@ export default function RegisterScreen({ navigation }) {
                 Personal Details
               </Text>
 
-              {renderInput({
-                label: 'Date of Birth',
-                field: 'dateOfBirth',
-                placeholder: 'YYYY-MM-DD',
-                icon: 'calendar-month-outline',
-                keyboardType: 'numbers-and-punctuation',
-                autoCapitalize: 'none',
-                maxLength: 10,
-              })}
+              {/* Date of Birth - Native Date Picker */}
+              <View style={styles.fieldContainer}>
+                <Text style={styles.label}>Date of Birth *</Text>
 
+                <TouchableOpacity
+                  style={[
+                    styles.inputWrapper,
+                    errors.dateOfBirth ? styles.inputError : null,
+                  ]}
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    setErrors(previous => ({
+                      ...previous,
+                      dateOfBirth: '',
+                    }));
+
+                    setShowDatePicker(true);
+                  }}
+                >
+                  <MaterialCommunityIcons
+                    name="calendar-month-outline"
+                    size={20}
+                    color="#93B4E8"
+                    style={styles.inputIcon}
+                  />
+
+                  <Text
+                    style={[
+                      styles.selectText,
+                      !form.dateOfBirth && styles.placeholderText,
+                    ]}
+                  >
+                    {form.dateOfBirth || 'Select date of birth'}
+                  </Text>
+
+                  <MaterialCommunityIcons
+                    name="chevron-down"
+                    size={22}
+                    color="#93B4E8"
+                  />
+                </TouchableOpacity>
+
+                {errors.dateOfBirth ? (
+                  <Text style={styles.errorText}>
+                    {errors.dateOfBirth}
+                  </Text>
+                ) : null}
+              </View>
+
+              {/* Gender */}
               <View style={styles.fieldContainer}>
                 <Text style={styles.label}>Gender *</Text>
 
@@ -541,6 +596,7 @@ export default function RegisterScreen({ navigation }) {
                   style={styles.checkbox}
                   onPress={() => {
                     setAcceptedTerms(previous => !previous);
+
                     setErrors(previous => ({
                       ...previous,
                       terms: '',
@@ -591,6 +647,7 @@ export default function RegisterScreen({ navigation }) {
                       color="#FFFFFF"
                       size="small"
                     />
+
                     <Text style={styles.registerButtonText}>
                       Creating Account...
                     </Text>
@@ -602,6 +659,7 @@ export default function RegisterScreen({ navigation }) {
                       size={22}
                       color="#FFFFFF"
                     />
+
                     <Text style={styles.registerButtonText}>
                       Create Patient Account
                     </Text>
@@ -667,6 +725,37 @@ export default function RegisterScreen({ navigation }) {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Native Date of Birth Picker */}
+      {showDatePicker && (
+        <DateTimePicker
+          value={
+            form.dateOfBirth
+              ? (() => {
+                  const [year, month, day] = form.dateOfBirth
+                    .split('-')
+                    .map(Number);
+
+                  return new Date(year, month - 1, day, 12, 0, 0);
+                })()
+              : new Date(2000, 0, 1, 12, 0, 0)
+          }
+          mode="date"
+          display="default"
+          maximumDate={new Date()}
+          onChange={(event, selectedDate) => {
+            setShowDatePicker(false);
+
+            if (event.type === 'set' && selectedDate) {
+              const year = selectedDate.getFullYear();
+              const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+              const day = String(selectedDate.getDate()).padStart(2, '0');
+
+              updateField('dateOfBirth', `${year}-${month}-${day}`);
+            }
+          }}
+        />
+      )}
 
       {/* Gender Picker Modal */}
       <Modal

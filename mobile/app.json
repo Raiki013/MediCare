@@ -1,20 +1,40 @@
 {
   "expo": {
-    "name": "Hospital Patient",
+    "name": "MediCare",
     "slug": "hospital-patient-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "hospitalpatient",
+    "icon": "./assets/app-icon.png",
     "android": {
       "package": "com.hospitalmanagement.patient",
-      "versionCode": 1
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/app-icon.png",
+        "backgroundColor": "#FFFFFF"
+      }
     },
     "ios": {
       "bundleIdentifier": "com.hospitalmanagement.patient"
     },
     "plugins": [
-      "expo-sharing"
-    ]
+      "expo-sharing",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/app-icon.png",
+          "imageWidth": 150,
+          "resizeMode": "contain",
+          "backgroundColor": "#F4F7FC"
+        }
+      ],
+      "@react-native-community/datetimepicker"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "7a1cd19f-b2c7-45b7-9264-32c40cbc263a"
+      }
+    }
   }
 }

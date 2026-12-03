@@ -71,10 +71,12 @@ const ProfileScreen = ({ navigation }) => {
     updateProfile,
     changePassword,
     refreshUser,
+    logout,
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState('profile');
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Profile fields
   const [firstName, setFirstName] = useState('');
@@ -177,6 +179,52 @@ const ProfileScreen = ({ navigation }) => {
 
   const getRole = () => {
     return capitalize(user?.role || 'Patient');
+  };
+
+  // ==========================================
+  // LOGOUT
+  // ==========================================
+
+  const handleLogout = () => {
+    if (isLoggingOut) return;
+
+    Alert.alert(
+      'Confirm Logout',
+      'Are you sure you want to log out of your MediCare account?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: async () => {
+            setIsLoggingOut(true);
+
+            try {
+              const result = await logout();
+
+              if (result?.success === false) {
+                showMessage(
+                  'Logout Failed',
+                  result?.message || 'Unable to log out. Please try again.'
+                );
+              }
+            } catch (error) {
+              console.error('Logout error:', error);
+
+              showMessage(
+                'Logout Failed',
+                error?.message || 'Something went wrong while logging out.'
+              );
+            } finally {
+              setIsLoggingOut(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   // ==========================================
@@ -503,8 +551,6 @@ const ProfileScreen = ({ navigation }) => {
         </Text>
       </View>
 
-      {/* Basic Information */}
-
       <View style={styles.formSection}>
         {renderSectionHeader(
           'person-outline',
@@ -549,8 +595,6 @@ const ProfileScreen = ({ navigation }) => {
         })}
       </View>
 
-      {/* Personal Details */}
-
       <View style={styles.formSection}>
         {renderSectionHeader(
           'person-circle-outline',
@@ -589,8 +633,6 @@ const ProfileScreen = ({ navigation }) => {
           </Text>
         </View>
       </View>
-
-      {/* Address Information */}
 
       <View style={styles.formSection}>
         {renderSectionHeader(
@@ -632,8 +674,6 @@ const ProfileScreen = ({ navigation }) => {
           keyboardType: 'numeric',
         })}
       </View>
-
-      {/* Save */}
 
       <TouchableOpacity
         style={[
@@ -679,8 +719,6 @@ const ProfileScreen = ({ navigation }) => {
         </Text>
       </View>
 
-      {/* Security Overview */}
-
       <View style={styles.securityBanner}>
         <View style={styles.securityBannerIcon}>
           <Ionicons
@@ -700,8 +738,6 @@ const ProfileScreen = ({ navigation }) => {
           </Text>
         </View>
       </View>
-
-      {/* Password Form */}
 
       <View style={styles.formSection}>
         {renderSectionHeader(
@@ -729,8 +765,6 @@ const ProfileScreen = ({ navigation }) => {
           onToggleVisibility: () =>
             setShowNewPassword(previous => !previous),
         })}
-
-        {/* Password Requirements */}
 
         <View style={styles.passwordRequirements}>
           <View style={styles.passwordRequirementRow}>
@@ -821,8 +855,6 @@ const ProfileScreen = ({ navigation }) => {
         )}
       </View>
 
-      {/* Security Notice */}
-
       <View style={styles.securityNotice}>
         <Ionicons
           name="information-circle-outline"
@@ -835,8 +867,6 @@ const ProfileScreen = ({ navigation }) => {
           claiming to represent the hospital.
         </Text>
       </View>
-
-      {/* Change Password */}
 
       <TouchableOpacity
         style={[
@@ -904,8 +934,6 @@ const ProfileScreen = ({ navigation }) => {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Page Heading */}
-
         <View style={styles.pageHeading}>
           <View>
             <Text style={styles.pageTitle}>
@@ -925,8 +953,6 @@ const ProfileScreen = ({ navigation }) => {
             />
           </View>
         </View>
-
-        {/* Profile Card */}
 
         <View style={styles.profileCard}>
           <View style={styles.profileCardTop}>
@@ -998,8 +1024,6 @@ const ProfileScreen = ({ navigation }) => {
           </View>
         </View>
 
-        {/* Navigation Tabs */}
-
         <View style={styles.tabContainer}>
           <TouchableOpacity
             style={[
@@ -1066,15 +1090,39 @@ const ProfileScreen = ({ navigation }) => {
           </TouchableOpacity>
         </View>
 
-        {/* Content */}
-
         <View style={styles.contentCard}>
           {activeTab === 'profile'
             ? renderProfileTab()
             : renderPasswordTab()}
         </View>
 
-        {/* Footer */}
+        {/* LOGOUT BUTTON */}
+
+        <TouchableOpacity
+          style={[
+            styles.logoutButton,
+            isLoggingOut && styles.disabledButton,
+          ]}
+          onPress={handleLogout}
+          disabled={isLoggingOut}
+          activeOpacity={0.85}
+        >
+          {isLoggingOut ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <>
+              <Ionicons
+                name="log-out-outline"
+                size={20}
+                color="#FFFFFF"
+              />
+
+              <Text style={styles.logoutButtonText}>
+                Log Out
+              </Text>
+            </>
+          )}
+        </TouchableOpacity>
 
         <View style={styles.footer}>
           <Ionicons
@@ -1107,8 +1155,6 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
 
-  // Loading
-
   loadingContainer: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -1121,8 +1167,6 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 14,
   },
-
-  // Page Heading
 
   pageHeading: {
     flexDirection: 'row',
@@ -1153,8 +1197,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-
-  // Profile Card
 
   profileCard: {
     backgroundColor: COLORS.surface,
@@ -1288,8 +1330,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 
-  // Tabs
-
   tabContainer: {
     flexDirection: 'row',
     backgroundColor: '#E8EFFA',
@@ -1338,8 +1378,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
   },
 
-  // Content Card
-
   contentCard: {
     backgroundColor: COLORS.surface,
     borderRadius: 20,
@@ -1369,8 +1407,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 19,
   },
-
-  // Form Sections
 
   formSection: {
     backgroundColor: COLORS.surfaceAlt,
@@ -1412,8 +1448,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     marginTop: 3,
   },
-
-  // Inputs
 
   inputGroup: {
     marginBottom: 16,
@@ -1476,8 +1510,6 @@ const styles = StyleSheet.create({
     marginLeft: 5,
   },
 
-  // Read Only Notice
-
   readOnlyNotice: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -1493,8 +1525,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 16,
   },
-
-  // Primary Button
 
   primaryButton: {
     minHeight: 53,
@@ -1522,8 +1552,6 @@ const styles = StyleSheet.create({
   disabledButton: {
     opacity: 0.65,
   },
-
-  // Security Banner
 
   securityBanner: {
     backgroundColor: '#EAF8F0',
@@ -1563,8 +1591,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
 
-  // Password Requirements
-
   passwordRequirements: {
     backgroundColor: '#FFFFFF',
     borderRadius: 11,
@@ -1600,8 +1626,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  // Security Notice
-
   securityNotice: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -1619,7 +1643,27 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
 
-  // Footer
+  // Logout
+
+  logoutButton: {
+    minHeight: 53,
+    backgroundColor: COLORS.danger,
+    borderRadius: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    gap: 9,
+    marginTop: 20,
+    borderWidth: 1,
+    borderColor: '#C81E1E',
+  },
+
+  logoutButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
 
   footer: {
     flexDirection: 'row',

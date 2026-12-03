@@ -18,6 +18,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 
 import { useAuth } from '../contexts/AuthContext';
+import MediCareLoader from '../components/MediCareLoader';
+
 import {
   appointmentsAPI,
   doctorsAPI,
@@ -177,8 +179,6 @@ export default function PatientHome() {
         const error = results[2].reason;
 
         if (error?.response?.status === 404) {
-          // A 404 means no health card has been issued yet.
-          // This is a normal state for a new patient.
           setHealthCard(null);
         } else {
           console.log(
@@ -412,26 +412,14 @@ export default function PatientHome() {
   };
 
   // -----------------------------------------
-  // LOADING SCREEN
+  // BRANDED LOADING SCREEN
   // -----------------------------------------
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.loadingContainer}>
-        <StatusBar
-          backgroundColor={COLORS.background}
-          barStyle="dark-content"
-        />
-
-        <ActivityIndicator
-          size="large"
-          color={COLORS.primary}
-        />
-
-        <Text style={styles.loadingText}>
-          Loading your dashboard...
-        </Text>
-      </SafeAreaView>
+      <MediCareLoader
+        message="Loading your patient dashboard..."
+      />
     );
   }
 
@@ -463,9 +451,9 @@ export default function PatientHome() {
           </View>
 
           <View style={styles.appointmentDetails}>
-              <Text style={styles.doctorName}>
-                {getDoctorName(appointment)}
-              </Text>
+            <Text style={styles.doctorName}>
+              {getDoctorName(appointment)}
+            </Text>
 
             {upcoming ? (
               <Text style={styles.appointmentDate}>
@@ -637,38 +625,23 @@ export default function PatientHome() {
               Here's your medical dashboard overview for today.
             </Text>
 
-            <View style={styles.welcomeButtons}>
-              <TouchableOpacity
-                style={styles.welcomeButton}
-                onPress={navigateToDoctors}
-              >
-                <Ionicons
-                  name="add-circle-outline"
-                  size={19}
-                  color={COLORS.white}
-                />
+              <View style={styles.welcomeButtons}>
+                  <TouchableOpacity
+                    style={styles.welcomeButton}
+                    onPress={navigateToDoctors}
+                  >
+                    <Ionicons
+                      name="add-circle-outline"
+                      size={19}
+                      color={COLORS.white}
+                    />
 
-                <Text style={styles.welcomeButtonText}>
-                  Book Appointment
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.welcomeButton}
-                onPress={navigateToDoctors}
-              >
-                <Ionicons
-                  name="person-outline"
-                  size={19}
-                  color={COLORS.white}
-                />
-
-                <Text style={styles.welcomeButtonText}>
-                  Find Doctor
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
+                    <Text style={styles.welcomeButtonText}>
+                      Book Appointment
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+                          </View>
 
           <View style={styles.bannerDecoration}>
             <Ionicons
@@ -1184,19 +1157,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     paddingHorizontal: 16,
-  },
-
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  loadingText: {
-    color: COLORS.muted,
-    marginTop: 12,
-    fontSize: 13,
   },
 
   // Welcome Banner

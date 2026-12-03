@@ -847,6 +847,11 @@ export default function PatientMedicalRecords({ navigation }) {
                   expanded && styles.recordCardExpanded,
                 ]}
               >
+                {/* COLLAPSED RECORD HEADER
+                    Only doctor name and date are displayed.
+                    Diagnosis and illness information are hidden.
+                */}
+
                 <TouchableOpacity
                   style={styles.recordHeader}
                   activeOpacity={0.8}
@@ -859,26 +864,24 @@ export default function PatientMedicalRecords({ navigation }) {
                     ]}
                   >
                     <Ionicons
-                      name={typeConfig.icon}
+                      name="document-text-outline"
                       size={24}
                       color={typeConfig.color}
                     />
                   </View>
 
                   <View style={styles.recordMain}>
-                    <Text style={styles.recordDiagnosis} numberOfLines={2}>
-                      {record.diagnosis?.mainProblem ||
-                        'Medical Consultation'}
-                    </Text>
-
                     <View style={styles.recordMeta}>
                       <Ionicons
                         name="person-outline"
-                        size={13}
+                        size={15}
                         color={COLORS.muted}
                       />
 
-                      <Text style={styles.recordMetaText} numberOfLines={1}>
+                      <Text
+                        style={styles.recordMetaText}
+                        numberOfLines={1}
+                      >
                         {getDoctorName(record)}
                       </Text>
                     </View>
@@ -886,7 +889,7 @@ export default function PatientMedicalRecords({ navigation }) {
                     <View style={styles.recordMeta}>
                       <Ionicons
                         name="calendar-outline"
-                        size={13}
+                        size={15}
                         color={COLORS.muted}
                       />
 
@@ -897,30 +900,15 @@ export default function PatientMedicalRecords({ navigation }) {
                   </View>
 
                   <View style={styles.recordHeaderRight}>
-                    <View
-                      style={[
-                        styles.recordTypeBadge,
-                        { backgroundColor: typeConfig.background },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.recordTypeText,
-                          { color: typeConfig.color },
-                        ]}
-                      >
-                        {(record.recordType || 'consultation')
-                          .replace('_', ' ')}
-                      </Text>
-                    </View>
-
                     <Ionicons
                       name={expanded ? 'chevron-up' : 'chevron-down'}
-                      size={20}
+                      size={22}
                       color={COLORS.muted}
                     />
                   </View>
                 </TouchableOpacity>
+
+                {/* EXPANDED MEDICAL INFORMATION */}
 
                 {expanded && (
                   <View style={styles.expandedContent}>
@@ -1914,7 +1902,8 @@ const styles = StyleSheet.create({
   recordHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 13,
+    padding: 15,
+    minHeight: 76,
   },
 
   recordIcon: {
@@ -1927,47 +1916,29 @@ const styles = StyleSheet.create({
 
   recordMain: {
     flex: 1,
-    marginLeft: 11,
+    marginLeft: 13,
     marginRight: 7,
-  },
-
-  recordDiagnosis: {
-    color: COLORS.text,
-    fontSize: 12,
-    fontWeight: '800',
-    marginBottom: 7,
+    justifyContent: 'center',
+    gap: 7,
   },
 
   recordMeta: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 4,
-    gap: 5,
+    gap: 7,
   },
 
   recordMetaText: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 11,
+    fontWeight: '600',
     flexShrink: 1,
   },
 
   recordHeaderRight: {
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    alignSelf: 'stretch',
-  },
-
-  recordTypeBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 15,
-    marginBottom: 8,
-  },
-
-  recordTypeText: {
-    fontSize: 9,
-    fontWeight: '800',
-    textTransform: 'capitalize',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingLeft: 8,
   },
 
   expandedContent: {
